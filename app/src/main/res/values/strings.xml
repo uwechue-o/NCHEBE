@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nchebe is Igbo for defense or protection. -->
+    <string name="app_name">Nchebe</string>
+    <string name="share_target_label">Seal with Nchebe</string>
+    <string name="cannot_open">This file can\'t be opened with your keys.</string>
+    <string name="notif_channel_reviews">Security reviews</string>
+</resources>

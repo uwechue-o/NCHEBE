@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Decrypted copies opened in other apps live here briefly and are wiped on next launch. -->
+    <cache-path name="opened" path="opened/" />
+    <!-- Sealed .age files and Quantum lab CSV exports. -->
+    <cache-path name="exports" path="exports/" />
+</paths>
