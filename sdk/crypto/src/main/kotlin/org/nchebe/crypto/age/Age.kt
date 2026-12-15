@@ -69,7 +69,7 @@ object Age {
             var n = 0
             while (n < nonce.size) {
                 val r = src.read(nonce, n, nonce.size - n)
-                if (r < 0) throw AgeException(AgeException.Kind.TAMPERED, "missing payload nonce")
+                if (r < 0) throw AgeException(AgeException.Kind.MALFORMED, "missing payload nonce")
                 n += r
             }
             return PayloadReader(src, PayloadStream.payloadKey(fileKey, nonce))

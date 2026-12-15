@@ -6,3 +6,5 @@ gradlew text eol=lf
 *.pdf binary
 *.mp4 binary
 *.png binary
+# Published test vectors: byte-exact, never convert line endings
+sdk/crypto/src/test/resources/vectors/** -text

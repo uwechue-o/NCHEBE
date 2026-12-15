@@ -57,18 +57,41 @@ object XWing {
 
     /** Returns (sharedSecret, ciphertext). The ciphertext is ML-KEM ct (1,088 B) || X25519 ephemeral (32 B). */
     fun encapsulate(publicKey: ByteArray): Pair<ByteArray, ByteArray> {
+        val eseed = Primitives.randomBytes(ESEED_SIZE)
+        try {
+            return encapsulateDerand(publicKey, eseed)
+        } finally {
+            eseed.fill(0)
+        }
+    }
+
+    internal const val ESEED_SIZE = 64
+
+    /**
+     * Encapsulation with its randomness supplied: [eseed] = ML-KEM message m (32 B) || X25519
+     * ephemeral secret (32 B), as in the draft's EncapsulateDerand. [encapsulate] calls this with
+     * fresh random bytes; the known-answer tests call it with the published ones.
+     */
+    internal fun encapsulateDerand(publicKey: ByteArray, eseed: ByteArray): Pair<ByteArray, ByteArray> {
         require(publicKey.size == PUBLIC_KEY_SIZE) { "X-Wing public key must be $PUBLIC_KEY_SIZE bytes" }
+        require(eseed.size == ESEED_SIZE) { "X-Wing eseed must be $ESEED_SIZE bytes" }
         val pkM = publicKey.copyOfRange(0, ML_KEM_PUBLIC_KEY_SIZE)
         val pkX = publicKey.copyOfRange(ML_KEM_PUBLIC_KEY_SIZE, PUBLIC_KEY_SIZE)
 
         // Classical half: ephemeral X25519.
-        val eph = Primitives.randomBytes(32)
+        val eph = eseed.copyOfRange(32, 64)
         val ctX = Primitives.x25519Public(eph)
         val ssX = try { Primitives.x25519(eph, pkX) } finally { eph.fill(0) }
 
-        // Post-quantum half: ML-KEM-768.
-        val pq = MLKEMGenerator(Primitives.random)
-            .generateEncapsulated(MLKEMPublicKeyParameters(PARAMS, pkM))
+        // Post-quantum half: ML-KEM-768, through the public API so FIPS 203's encapsulation-key
+        // checks still run. Its one 32-byte random draw is served from eseed.
+        val m = OneDraw(eseed.copyOfRange(0, 32))
+        val pq = try {
+            MLKEMGenerator(m).generateEncapsulated(MLKEMPublicKeyParameters(PARAMS, pkM))
+        } finally {
+            m.erase()
+        }
+        check(m.used) { "ML-KEM did not draw its message" }
 
         val ss = combine(pq.secret, ssX, ctX, pkX)
         ssX.fill(0)
@@ -82,6 +105,20 @@ object XWing {
         val ssM = MLKEMExtractor(keys.mlKem).extractSecret(ctM)
         val ssX = keys.x25519(ctX)
         return combine(ssM, ssX, ctX, keys.xPublic).also { ssM.fill(0); ssX.fill(0) }
+    }
+
+    /** Hands out exactly one 32-byte draw, then refuses: randomness can't be silently reused. */
+    private class OneDraw(private val bytes: ByteArray) : java.security.SecureRandom() {
+        var used = false
+            private set
+
+        override fun nextBytes(out: ByteArray) {
+            check(!used && out.size == bytes.size) { "unexpected random draw" }
+            bytes.copyInto(out)
+            used = true
+        }
+
+        fun erase() = bytes.fill(0)
     }
 
     /** SHA3-256(ss_M || ss_X || ct_X || pk_X || label): binds both secrets and the classical transcript. */

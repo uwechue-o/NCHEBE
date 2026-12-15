@@ -92,21 +92,32 @@ internal class PayloadReader(input: InputStream, private val key: ByteArray) : I
         return n
     }
 
+    /** An error found after a chunk was authenticated: raised on the next read, as age does. */
+    private var deferred: AgeException? = null
+
     private fun nextChunk(): Boolean {
+        deferred?.let { throw it }
         if (done) return false
         val n = readFully()
         if (n < PayloadStream.TAG) throw tampered("truncated payload")
-        val last = if (n < enc.size) {
+        val endsHere = if (n < enc.size) {
             true
         } else {
             val peek = src.read()
             if (peek == -1) true else { src.unread(peek); false }
         }
-        val p = Primitives.chachaOpen(key, PayloadStream.chunkNonce(index, last), enc, 0, n)
-            ?: throw tampered("payload chunk failed authentication")
-        if (last) {
+        var p = Primitives.chachaOpen(key, PayloadStream.chunkNonce(index, endsHere), enc, 0, n)
+        if (p == null && n == enc.size) {
+            // A full chunk whose final flag disagrees with where the data ends. If it
+            // authenticates with the other flag, its plaintext is genuine: release it, then fail
+            // on the next read (trailing data after a final chunk, or a missing final chunk).
+            p = Primitives.chachaOpen(key, PayloadStream.chunkNonce(index, !endsHere), enc, 0, n)
+                ?: throw tampered("payload chunk failed authentication")
+            deferred = tampered(if (endsHere) "missing final chunk" else "trailing data after final chunk")
+        } else if (p == null) {
+            throw tampered("payload chunk failed authentication")
+        } else if (endsHere) {
             if (p.isEmpty() && index > 0) throw tampered("empty final chunk")
-            if (src.read() != -1) throw tampered("trailing data after final chunk")
             done = true
         }
         index++
