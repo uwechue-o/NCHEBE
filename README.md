@@ -119,5 +119,4 @@ it to protect real people yet.**
 
 ## Licence
 
-To be decided by the project owner (Apache-2.0 would match AgePony's core and most of the age
-ecosystem).
+Proprietary, all rights reserved. See [LICENSE](LICENSE).
