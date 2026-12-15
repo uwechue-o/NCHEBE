@@ -1,6 +1,5 @@
 package org.nchebe.app.data
 
-import android.content.Context
 import org.nchebe.crypto.age.Age
 import org.nchebe.crypto.age.HybridIdentity
 import java.io.File
@@ -12,12 +11,12 @@ import java.nio.file.StandardCopyOption
  * records that reveal metadata (roster, register, activity log) are stored as age files sealed
  * to this phone's own identity. Nothing here is backed up (see AndroidManifest).
  */
-class LocalStore(context: Context) {
-    val root: File = File(context.filesDir, "nchebe").apply { mkdirs() }
+class LocalStore(filesDir: File, cacheDir: File) {
+    val root: File = File(filesDir, "nchebe").apply { mkdirs() }
     val vaultDir: File = File(root, "vault").apply { mkdirs() }
     val manifestDir: File = File(root, "manifests").apply { mkdirs() }
-    val openedDir: File = File(context.cacheDir, "opened").apply { mkdirs() }
-    val exportDir: File = File(context.cacheDir, "exports").apply { mkdirs() }
+    val openedDir: File = File(cacheDir, "opened").apply { mkdirs() }
+    val exportDir: File = File(cacheDir, "exports").apply { mkdirs() }
 
     fun file(name: String) = File(root, name)
 

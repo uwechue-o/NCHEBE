@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import org.nchebe.app.NchebeApplication
 import org.nchebe.app.R
+import org.nchebe.app.data.AppRules
 
 /**
  * Runs locally once a day: if keys are due for replacement, a recovery drill is due, or files
@@ -27,11 +28,7 @@ class SecurityReviewWorker(context: Context, params: WorkerParameters) : Corouti
             null // e.g. the phone is locked, so Keystore keys are unavailable; try again tomorrow
         } ?: return Result.success()
 
-        val reasons = buildList {
-            if (report.keysDueForReplacement.isNotEmpty()) add("keys due for replacement")
-            if (report.recoveryConfigured && report.recoveryDrillDue) add("a recovery drill is due")
-            if (report.classicalOnly > 0) add("${report.classicalOnly} file(s) still use classical locks")
-        }
+        val reasons = AppRules.reviewReasons(report)
         if (reasons.isNotEmpty()) notify("Security review: " + reasons.joinToString(", "))
         return Result.success()
     }

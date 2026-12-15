@@ -36,7 +36,7 @@ import java.security.SecureRandom
  * There is no network code: the organization's phones are the system.
  */
 class NchebeRepository(private val context: Context) {
-    private val store = LocalStore(context)
+    private val store = LocalStore(context.filesDir, context.cacheDir)
     private val protection = KeystoreProtection(context)
     private val signers = DeviceSigners(store, protection)
 
@@ -101,7 +101,7 @@ class NchebeRepository(private val context: Context) {
 
     suspend fun createOrganization(orgName: String) = withContext(Dispatchers.IO) {
         val me = myMember()
-        val orgId = orgName.trim().lowercase().replace(Regex("[^a-z0-9]+"), "-") + "-" + me.id.take(8)
+        val orgId = AppRules.orgId(orgName, me.id)
         val genesis = SignedRosterChange(
             RosterChange(orgId, 0, RosterChange.GENESIS_PREV, add = listOf(me), policy = SecurityPolicy.DEFAULT, createdAt = now(), note = orgName.trim()),
             emptyList(),
@@ -190,10 +190,7 @@ class NchebeRepository(private val context: Context) {
     suspend fun importApprovals(text: String): ProposalResult = withContext(Dispatchers.IO) {
         val incoming = Exchange.decodeChange(text)
         val mine = pending()
-        val merged = if (mine != null && mine.change.hash().contentEquals(incoming.change.hash())) {
-            SignedRosterChange(mine.change, (mine.approvals + incoming.approvals).distinctBy { it.memberId + it.signature.postQuantum.contentHashCode() })
-        } else incoming
-        tryApply(merged)
+        tryApply(AppRules.mergeApprovals(mine, incoming))
     }
 
     fun pendingText(): String? = pending()?.let { Exchange.encodeChange(it) }
@@ -255,7 +252,7 @@ class NchebeRepository(private val context: Context) {
     /** Decrypts to a short-lived cache copy and returns a content Uri to view it in another app. */
     suspend fun open(fileId: String): Uri = withContext(Dispatchers.IO) {
         val entry = requireNotNull(register()[fileId])
-        val out = File(store.openedDir, entry.displayName.replace(Regex("[/\\\\]"), "_"))
+        val out = File(store.openedDir, AppRules.safeFileName(entry.displayName))
         try {
             File(store.vaultDir, "$fileId.age").inputStream().buffered().use { input ->
                 Age.decryptingStream(input, listOf(s().identity)).use { plain -> out.outputStream().use { plain.copyTo(it) } }
@@ -270,7 +267,7 @@ class NchebeRepository(private val context: Context) {
     /** The sealed file itself, to send: it opens with age or AgePony for any recipient. */
     suspend fun exportSealed(fileId: String): Uri = withContext(Dispatchers.IO) {
         val entry = requireNotNull(register()[fileId])
-        val out = File(store.exportDir, entry.displayName.replace(Regex("[/\\\\]"), "_") + ".age")
+        val out = File(store.exportDir, AppRules.safeFileName(entry.displayName) + ".age")
         File(store.vaultDir, "$fileId.age").copyTo(out, overwrite = true)
         FileProvider.getUriForFile(context, "${context.packageName}.files", out)
     }
@@ -357,7 +354,7 @@ class NchebeRepository(private val context: Context) {
         store.readSealed(LocalStore.ACTIVITY, s().identity)?.let { ActivityCodec.decode(it) } ?: emptyList()
 
     private fun log(text: String) {
-        val events = (activity() + ActivityEvent(now(), text)).takeLast(500)
+        val events = AppRules.appendActivity(activity(), ActivityEvent(now(), text))
         store.writeSealed(LocalStore.ACTIVITY, ActivityCodec.encode(events), s().identity)
     }
 
