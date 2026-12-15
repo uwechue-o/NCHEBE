@@ -16,6 +16,10 @@ to an outside company.
   <img src="docs/screenshots/lab.png" width="200" alt="Quantum lab benchmarks">
 </p>
 
+**Walkthrough videos:** [7-minute overview](docs/Nchebe_walkthrough_7min.mp4) of the problem,
+how Nchebe works and how it's used, and a [12-minute technical deep dive](docs/Nchebe_technical_walkthrough.mp4)
+through the code for developers.
+
 ## Why it exists
 
 Small newsrooms and human rights groups keep records that must stay private for decades: a
