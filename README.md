@@ -3,7 +3,7 @@
 **Community-owned security for the post-quantum era.** Open mobile security infrastructure for
 small organizations that can't afford a cybersecurity department.
 
-*Nchebe* is Igbo for defense or protection.
+*Nchebe* is a Nigerian word for defense or protection.
 
 Small newsrooms and human rights groups keep records that must stay private for decades. Their
 files are locked with strong symmetric encryption, but the *keys* to those files are shared
