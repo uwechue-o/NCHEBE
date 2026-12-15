@@ -59,6 +59,22 @@ class AgeInteropTest {
         }
     }
 
+    /** The same 1,200 damaged copies Nchebe refuses must also be refused by the reference tool. */
+    @Test fun ageRefusesEveryDamagedCopy() {
+        assumeTrue("AGE_BIN not set", age.isNotEmpty())
+        val id = HybridIdentity.generate()
+        val keyFile = File(dir, "dmg.txt").apply { writeText(id.encode() + "\n") }
+        val sealed = Age.encrypt(ByteArray(65536 + 500).also(rnd::nextBytes), listOf(id.recipient))
+        assertContentEquals(sealed.let { Age.decrypt(it, listOf(id)) }, run(age, "-d", "-i", keyFile.path, stdin = sealed))
+        val accepted = DamagedFiles.from(sealed).filter { (_, bad) ->
+            val p = ProcessBuilder(age, "-d", "-i", keyFile.path).redirectErrorStream(true).start()
+            p.outputStream.use { it.write(bad) }
+            p.inputStream.readBytes()
+            p.waitFor() == 0
+        }.map { it.first }
+        assertEquals(emptyList(), accepted, "age accepted damaged copies")
+    }
+
     @Test fun identicalPublicKeysFromTheSameSeed() {
         assumeTrue("AGE_KEYGEN_BIN not set", keygen.isNotEmpty())
         val keyFile = File(dir, "gen.txt")

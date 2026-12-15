@@ -1,20 +1,50 @@
 # Nchebe
 
-**Community-owned security for the post-quantum era.** Open mobile security infrastructure for
-small organizations that can't afford a cybersecurity department.
+[![Tests](https://github.com/uwechue-o/NCHEBE/actions/workflows/tests.yml/badge.svg)](https://github.com/uwechue-o/NCHEBE/actions/workflows/tests.yml)
+
+**Community-owned security for the post-quantum era.** Nchebe helps a small newsroom or human
+rights group keep its most sensitive records private for decades, recover when a phone is lost,
+and stay in control of its own keys, without a security department and without handing those keys
+to an outside company.
 
 *Nchebe* is a Nigerian word for defense or protection.
 
-Small newsrooms and human rights groups keep records that must stay private for decades. Their
-files are locked with strong symmetric encryption, but the *keys* to those files are shared
-using public-key methods (RSA, elliptic curves) that a large enough quantum computer could break.
-Files copied today could be read later ("harvest now, decrypt later"). Tools like `age` and
-AgePony already protect one careful person against that risk. Nchebe adds what none of them do:
-**shared, community-controlled key management for a group.**
+<p align="center">
+  <img src="docs/screenshots/onboarding.png" width="200" alt="Creating your keys on the phone">
+  <img src="docs/screenshots/readiness.png" width="200" alt="The readiness view">
+  <img src="docs/screenshots/recovery.png" width="200" alt="Handing out emergency recovery shares">
+  <img src="docs/screenshots/lab.png" width="200" alt="Quantum lab benchmarks">
+</p>
+
+## Why it exists
+
+Small newsrooms and human rights groups keep records that must stay private for decades: a
+source's identity, a witness statement, an interview recording. Their files are locked with strong
+encryption, but the *keys* to those files are handed over using methods that a large enough
+quantum computer could one day break, so files copied today could be read later. Tools like `age`
+and AgePony already protect one careful person against that risk. What none of them offers is a way
+for a **whole organization** to manage its protection together as people join, leave and lose
+phones. That is what Nchebe adds.
+
+## What a team can do with it
+
+- **Seal files** so that every current member can open them, with protection designed to resist
+  future quantum computers. Sealing works from any app's share menu.
+- **Hold keys on their own phones.** No server, account or company ever has them.
+- **Add and remove members in person**, by QR code. Every change needs two members to approve it.
+- **Recover from a lost, broken or seized phone** with any two of three trusted members, and
+  practise that recovery before an emergency.
+- **See how prepared they are** in a readiness view, and renew old files onto stronger protection.
+- **Set their own security rules**, above safe minimums that can't be lowered.
+- **Measure their own phones** in the Quantum lab, contributing to an open dataset on whether
+  affordable Android phones can do this comfortably.
 
 > Encryption is the foundation, not the invention. Every Nchebe file is a standard
 > [age](https://age-encryption.org) v1 file using age's post-quantum `mlkem768x25519` recipient,
 > so it opens in the `age` tool and in AgePony, and theirs open in Nchebe. No lock-in.
+
+**Status:** a working prototype, not yet independently reviewed. Don't use it to protect real
+people yet; see [Status and known gaps](#status-and-known-gaps).
 
 ## Repository layout
 
@@ -49,8 +79,9 @@ Requirements: JDK 17 and the Android SDK with platform 37.2 (`local.properties` 
 
 ### Interoperability with the reference `age` tool
 
-The two-way interop tests (Kotlin seals → `age` opens, `age` seals → Kotlin opens, identical
-public keys from the same seed) run when you point them at age v1.3+ binaries:
+The interop tests (Kotlin seals → `age` opens, `age` seals → Kotlin opens, identical public keys
+from the same seed, and `age` refusing the same 1,200 damaged files that Nchebe refuses) run when
+you point them at age v1.3+ binaries:
 
 ```bash
 AGE_BIN=/path/to/age AGE_KEYGEN_BIN=/path/to/age-keygen ./gradlew :sdk:crypto:test
@@ -92,8 +123,9 @@ This is the basic code and infrastructure, not a release. It hasn't been audited
 it to protect real people yet.**
 
 - **Verified:** all SDK unit tests pass (age round trips across chunk boundaries, every single-byte
-  modification rejected, truncation/extension rejected, mixing PQ and classical refused, header-only
-  and full renewal, hybrid signatures, roster rules, Shamir, policy floors, readiness, manifests).
+  modification rejected, 1,200 varied damaged copies rejected, truncation/extension rejected,
+  mixing PQ and classical refused, header-only and full renewal, hybrid signatures, roster rules,
+  Shamir, policy floors, readiness, manifests).
   The debug and R8 release builds compile.
 - **Smoke-tested on the Android 17 (API 37) emulator:** onboarding, creating an organization,
   setting up 2-of-3 recovery, a successful recovery drill, sealing a file through the picker (it is
@@ -119,4 +151,6 @@ it to protect real people yet.**
 
 ## Licence
 
-Proprietary, all rights reserved. See [LICENSE](LICENSE).
+The toolkit in `sdk/` is licensed under [Apache-2.0](sdk/LICENSE), so other apps can build on it.
+The Android app in `app/` is licensed under [GPL-3.0](app/LICENSE). Build files and documentation
+are under Apache-2.0. See [LICENSE](LICENSE) for details, including third-party components.

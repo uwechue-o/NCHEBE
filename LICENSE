@@ -1,14 +1,23 @@
-Copyright (c) 2026 uwechue-o. All rights reserved.
+Nchebe
+Copyright (c) 2026 uwechue-o
 
-This software and its source code are proprietary. No licence is granted to
-copy, modify, merge, publish, distribute, sublicense or sell any part of it,
-or to use it in other software, without the prior written permission of the
-copyright holder.
+Nchebe is open source under two licences:
 
-Viewing this repository, and forking it on GitHub as GitHub's Terms of
-Service allow, grants no further rights.
+  sdk/   The Nchebe toolkit (crypto, governance, archive and lab modules) is
+         licensed under the Apache License, Version 2.0. See sdk/LICENSE.
+
+  app/   The Nchebe Android app is licensed under the GNU General Public
+         License, version 3. See app/LICENSE.
+
+  Everything else in this repository (build scripts, documentation and
+  configuration) is licensed under the Apache License, Version 2.0, on the
+  same terms as the toolkit.
+
+The name "Nchebe" is not licensed by either licence. The Apache License
+grants no permission to use it as a trademark (section 6), and nothing in
+the GNU General Public License grants trademark rights.
 
 Third-party components included in or used by this software (among them
-llama.cpp, MediaPipe, LiteRT, ExecuTorch and the libraries listed on the
-app's licences screen) remain under their own licences, and nothing here
-changes their terms.
+Bouncy Castle, ZXing, Kotlin and kotlinx.coroutines, AndroidX and Jetpack
+Compose, the Gradle wrapper, and JUnit for testing) remain under their own
+licences, and nothing here changes their terms.

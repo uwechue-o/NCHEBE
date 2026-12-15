@@ -102,6 +102,20 @@ class AgeTest {
         assertEquals(sealed.size, rejected)
     }
 
+    @Test fun overAThousandDamagedFilesAreAllRejected() {
+        val sealed = Age.encrypt(data(65536 + 500), listOf(ana.recipient))
+        val damaged = DamagedFiles.from(sealed)
+        assertEquals(DamagedFiles.COUNT, damaged.size)
+        val accepted = damaged.filter { (_, bad) ->
+            try {
+                Age.decrypt(bad, listOf(ana)); true
+            } catch (_: AgeException) {
+                false
+            }
+        }.map { it.first }
+        assertTrue(accepted.isEmpty(), "accepted damaged copies: $accepted")
+    }
+
     @Test fun truncationAndExtensionAreRejected() {
         val sealed = Age.encrypt(data(3 * 65536 + 10), listOf(ana.recipient))
         val chunk = 65536 + 16
